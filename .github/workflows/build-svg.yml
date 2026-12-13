@@ -1,0 +1,44 @@
+name: Build YukiOS SVG
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "dist/yukios.svg"
+      - ".github/workflows/build-svg.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build-svg:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies and build
+        run: |
+          npm ci
+          npm run build
+
+      - name: Wrap output HTML into SVG
+        run: |
+          HTML_FILE=$(find dist -maxdepth 2 -name "*.html" | head -n 1)
+          python scripts/html_to_svg.py "$HTML_FILE" dist/yukios.svg
+
+      - name: Commit generated SVG
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dist/yukios.svg
+          git diff --staged --quiet || git commit -m "Build dist/yukios.svg"
+          git push
